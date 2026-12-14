@@ -1439,6 +1439,7 @@
       })).then(function(chunks){
         var records = [].concat.apply([], chunks);
         var filtered = records.filter(function(r){
+          if(r.h && r.h !== '二手') return false; // 開價建議只看二手屋，不混新成屋和預售
           if(type !== 'all' && r.ty !== type) return false;
           if(r.flags && r.flags.indexOf('關係人交易') >= 0) return false;
           if(ageBand){
