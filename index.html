@@ -674,7 +674,7 @@
             <div class="row">
               <div>
                 <label for="gnRate">貸款利率</label>
-                <div class="unit-input"><input type="number" id="gnRate" value="2.2" min="0" step="0.05"><span>%</span></div>
+                <div class="unit-input"><input type="number" id="gnRate" value="2.45" min="0" step="0.05"><span>%</span></div>
               </div>
               <div>
                 <label>貸款年限</label>
@@ -799,7 +799,7 @@
               <div>
                 <label for="baseRate">第1~3年補貼後利率</label>
                 <div class="unit-input"><input type="number" id="baseRate" value="1.775" min="0" max="10" step="0.005"><span>%</span></div>
-                <div class="field-sub">政策基準日 2024/3（郵政2年定儲1.72%）。央行升息時，把這格改成銀行給的最新補貼利率，後續各年會自動同步平移。</div>
+                <div class="field-sub">政策基準日 2024/3（郵政2年定儲1.72%）。央行 115/12/18 升息半碼，郵局定儲跟著調整後，把這格改成銀行給的最新補貼利率，後續各年會自動同步平移。</div>
               </div>
               <div>
                 <label for="fees">每月其他費用（火險＋地震險等）</label>
@@ -1494,19 +1494,19 @@
   // ================================================================
   // 買方：一般試算
   // ================================================================
-  // 央行「不動產抵押貸款業務規定」115/9/18 版：cap＝成數上限%（null＝央行不限，銀行自訂）、noGrace＝不得有寬限期。
+  // 央行「不動產抵押貸款業務規定」115/12/18 版：第2戶不限成數、第3戶↑／高價住宅／法人 4 成、高價門檻各加 1,000 萬。cap＝成數上限%（null＝央行不限，銀行自訂）、noGrace＝不得有寬限期。
   // 戶數看聯徵的房貸筆數；名下有房但房貸已繳清＝第1戶（繼承取得的不算）。換屋切結不適用高價住宅與法人。
-  var GN_HIGH_PRICE = { taipei:7000, newtaipei:6000, other:4000 };
+  var GN_HIGH_PRICE = { taipei:8000, newtaipei:7000, other:5000 };
   var GN_CITY_LABEL = { taipei:'臺北市', newtaipei:'新北市', other:'北市新北以外' };
   function gnRule(hold, city, price, swap){
     var hp = GN_HIGH_PRICE[city];
-    if(hold === 'corp') return { cap:30, noGrace:true, swapOk:false, text:'公司法人購置住宅：最高 3 成、不得有寬限期。' };
+    if(hold === 'corp') return { cap:40, noGrace:true, swapOk:false, text:'公司法人購置住宅：最高 4 成、不得有寬限期（115/12/18 起）。' };
     if(price >= hp)
-      return { cap:30, noGrace:true, swapOk:false, text:'高價住宅（'+GN_CITY_LABEL[city]+' '+hp.toLocaleString()+' 萬以上）：最高 3 成、不得有寬限期，換屋切結也不適用。' };
-    if(hold === 'loan2') return { cap:30, noGrace:true, swapOk:false, text:'第3戶以上：最高 3 成、不得有寬限期。' };
+      return { cap:40, noGrace:true, swapOk:false, text:'高價住宅（'+GN_CITY_LABEL[city]+' '+hp.toLocaleString()+' 萬以上）：最高 4 成、不得有寬限期，換屋切結也不適用（115/12/18 起）。' };
+    if(hold === 'loan2') return { cap:40, noGrace:true, swapOk:false, text:'第3戶以上：最高 4 成、不得有寬限期（115/12/18 起）。' };
     if(hold === 'loan1') return swap
-      ? { cap:null, noGrace:false, swapOk:true, text:'第2戶換屋切結：撥款後 18 個月內賣舊屋、清償並塗銷，就不受 7 成與寬限期限制；逾期沒賣，銀行會收回成數差額並追溯罰息。' }
-      : { cap:70, noGrace:true, swapOk:true, text:'第2戶：最高 7 成、不得有寬限期（115/9/18 起，全國適用）。' };
+      ? { cap:null, noGrace:false, swapOk:true, text:'第2戶換屋切結：撥款後 18 個月內賣舊屋、清償並塗銷，就可以有寬限期；逾期沒賣會取消寬限期並追溯罰息。' }
+      : { cap:null, noGrace:true, swapOk:true, text:'第2戶：央行不限成數（115/12/18 起，原本 7 成），看銀行核；仍不得有寬限期。' };
     if(hold === 'house') return swap
       ? { cap:null, noGrace:false, swapOk:true, text:'第1戶換屋切結：撥款後 18 個月內賣舊屋並過戶，可以有寬限期；逾期沒賣會取消寬限期並追溯罰息。' }
       : { cap:null, noGrace:true, swapOk:true, text:'名下有房（含房貸已繳清）：央行不限成數，但不得有寬限期。繼承取得的房屋不算。' };
