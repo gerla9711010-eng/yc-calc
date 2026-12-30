@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yc-calc-20261217';
+const CACHE_NAME = 'yc-calc-20261231';
 const CORE_FILES = [
   './',
   './index.html',

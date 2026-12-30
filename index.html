@@ -674,7 +674,7 @@
             <div class="row">
               <div>
                 <label for="gnRate">貸款利率</label>
-                <div class="unit-input"><input type="number" id="gnRate" value="2.45" min="0" step="0.05"><span>%</span></div>
+                <div class="unit-input"><input type="number" id="gnRate" value="2.5" min="0" step="0.05"><span>%</span></div>
               </div>
               <div>
                 <label>貸款年限</label>
@@ -798,8 +798,8 @@
             <div class="stack" style="margin-top:14px;">
               <div>
                 <label for="baseRate">第1~3年補貼後利率</label>
-                <div class="unit-input"><input type="number" id="baseRate" value="1.775" min="0" max="10" step="0.005"><span>%</span></div>
-                <div class="field-sub">政策基準日 2024/3（郵政2年定儲1.72%）。央行 115/12/18 升息半碼，郵局定儲跟著調整後，把這格改成銀行給的最新補貼利率，後續各年會自動同步平移。</div>
+                <div class="unit-input"><input type="number" id="baseRate" value="1.9" min="0" max="10" step="0.005"><span>%</span></div>
+                <div class="field-sub" id="baseRateNote">115/12/23 起 1.9%（國庫署公告）。之後郵局再調息，把這格改成銀行給的最新補貼利率，後續各年會自動同步平移。</div>
               </div>
               <div>
                 <label for="fees">每月其他費用（火險＋地震險等）</label>
@@ -816,7 +816,7 @@
         <section class="panel" data-panel="result">
           <div class="savings-banner">
             <div class="sb-l">
-              <div id="savingsLabel">比一般房貸（2.275% 一段式）省下利息</div>
+              <div id="savingsLabel">比一般房貸（2.400% 一段式）省下利息</div>
               <div class="num" id="savingsVal">—</div>
             </div>
             <div class="sb-r">🏡</div>
@@ -901,7 +901,7 @@
         <section class="panel" data-panel="legacy">
           <div class="card">
             <h2>青安 1.0 / 2.0 舊客戶試算</h2>
-            <p class="lead-note">3.0 的「補貼遞減」溯及既往：112/8/1 後撥貸的舊戶，補貼滿 3 年就逐年遞減；112/7/31 以前撥貸的，<b>2026/8/1 起</b>直接開始遞減。月繳都會變多。輸入舊客戶的貸款資料，算出他之後要多繳多少。</p>
+            <p class="lead-note">3.0 的「補貼遞減」溯及既往：112/8/1 後撥貸的舊戶，補貼滿 3 年就逐年遞減；112/7/31 以前撥貸的，<b>2026/8/1 起</b>直接開始遞減。月繳都會變多。<b>115/12/23 郵局調息半碼</b>又再加 0.125%。輸入舊客戶的貸款資料，算出他現在和之後要多繳多少。</p>
             <div class="stack">
               <div class="row">
                 <div>
@@ -934,7 +934,7 @@
           </div>
 
           <div class="card">
-            <h2>8/1 起的變化</h2>
+            <h2>現在比 115/8/1 前多繳多少</h2>
             <div class="legacy-hero" id="legacyHero"></div>
             <div class="detail-card" id="legacyDetail" style="margin-top:12px;"></div>
           </div>
@@ -1650,13 +1650,16 @@
   var CITY_LABEL = { taipei:"台北市", newtaipei_hsinchu:"新北・新竹縣市", other:"其他縣市" };
   var FAM_LABEL  = { general:"一般", newlywed:"新婚2年內", children:"育有未成年子女" };
 
-  var BASE_RATE = 1.775;
+  // ===== 青安利率：調息只改這一段 =====
+  // 基準＝中華郵政 2 年期定儲機動（未達 500 萬）；一段式加 0.555%，前 3 年補貼 2 碼（0.5%），之後每年少補半碼（0.125%）。
+  // 依據：國庫署 115/12/23 新聞稿＋附表一～三 https://www.nta.gov.tw/singlehtml/238?cntId=3549af88fd484a34a20600895e2d04b9
+  var QA_NOW   = { rate:1.9, post:1.845, since:'115/12/23', fullMonth:2027*12 + 0 };  // fullMonth＝整個月都用新利率的第一個月（116/1）
+  var QA_AUG   = 1.775;     // 舊戶頁用：115/8/1 前到 115/12/22 的補貼後利率（歷史，不會再變）
+  var QA_STALE = [1.775];   // 以前的預設值。手機裡還存著這些的，打開就換成現行；自己改過別的數字不動
+  var BASE_RATE = QA_NOW.rate;
   var CURVE = [0, 0, 0, 0.125, 0.25, 0.375];
-  function stageRate(year, offset){
-    offset = offset || 0;
-    var inc = year <= 6 ? CURVE[year-1] : 0.5;
-    return BASE_RATE + inc + offset;
-  }
+  function stageInc(year){ return year <= 6 ? CURVE[year-1] : 0.5; }
+  function stageRate(year, offset){ return BASE_RATE + stageInc(year) + (offset || 0); }
   function marketRate(){ return BASE_RATE + 0.5; }
 
   function money(n){
@@ -1729,7 +1732,7 @@
 
   var DEFAULTS = {
     price: 1200, down: 240, family:'general', city:'newtaipei_hsinchu',
-    term: 30, grace: 3, age: 35, income: 80, baseRate: 1.775, fees: 300
+    term: 30, grace: 3, age: 35, income: 80, baseRate: QA_NOW.rate, fees: 300
   };
   var state = Object.assign({}, DEFAULTS);
   var feesTouched = false;
@@ -1739,6 +1742,7 @@
       var saved = JSON.parse(localStorage.getItem('qa3-state')||'null');
       if(saved){
         Object.assign(state, saved);
+        if(QA_STALE.indexOf(state.baseRate) !== -1) state.baseRate = QA_NOW.rate;
         if(typeof saved.fees === 'number' && saved.fees !== DEFAULTS.fees) feesTouched = true;
       }
     }catch(e){}
@@ -1817,7 +1821,7 @@
   });
   baseRateEl.addEventListener('input', function(){
     var v = parseFloat(baseRateEl.value);
-    state.baseRate = (isFinite(v) && v >= 0) ? v : 1.775;
+    state.baseRate = (isFinite(v) && v >= 0) ? v : QA_NOW.rate;
     recompute();
   });
   feesEl.addEventListener('input', function(){
@@ -2054,12 +2058,6 @@
   var CUT_ABS = 2026*12 + 7;
 
   function simulateLegacy(orig, termY, graceY, minguoYear, month){
-    var savedBase = BASE_RATE; BASE_RATE = 1.775;
-    var result = _simLegacy(orig, termY, graceY, minguoYear, month);
-    BASE_RATE = savedBase;
-    return result;
-  }
-  function _simLegacy(orig, termY, graceY, minguoYear, month){
     var loanD = orig * 10000;
     var startAbs = (1911 + minguoYear)*12 + (month-1);
     var totalMonths = termY*12;
@@ -2070,7 +2068,7 @@
     for(var i=0; i<monthsElapsed; i++){
       var ly = Math.floor(i/12)+1;
       var inGrace = ly <= graceY;
-      var mRate = 1.775/1200;
+      var mRate = QA_AUG/1200;
       var remMonths = totalMonths - i;
       if(inGrace){
         curPay = bal*mRate;
@@ -2085,7 +2083,7 @@
     var balanceAtCutover = bal;
 
     // 國庫署貸款原則(青安3.0)：112/8/1 起撥貸＝依撥貸滿 3 年後逐年遞減；
-    // 112/7/31 以前撥貸＝不看撥貸年數，115/8、116/8、117/8 起各升半碼的一半(0.125%)，118/8 起回復原利率。
+    // 112/7/31 以前撥貸＝不看撥貸年數，115/8、116/8、117/8 起各升半碼(0.125%)，118/8 起回復原利率。
     var isOld = startAbs < 2023*12 + 7;
     var rows = [], payAfterFirst = null;
     var mi = monthsElapsed;
@@ -2093,22 +2091,27 @@
       var loanYear = Math.floor(mi/12)+1;
       var inG = loanYear <= graceY;
       var rate, label, monthsThisYear;
+      var absM = startAbs + mi;
+      var base = absM < QA_NOW.fullMonth ? QA_AUG : QA_NOW.rate;
       if(isOld){
         var blk = Math.floor((mi - monthsElapsed)/12);
-        rate = BASE_RATE + Math.min(0.5, (blk+1)*0.125);
-        var absM = startAbs + mi;
+        rate = base + Math.min(0.5, (blk+1)*0.125);
         label = (Math.floor(absM/12)-1911)+'/'+(absM%12+1)+' 起';
         monthsThisYear = Math.min(12 - ((mi - monthsElapsed)%12), totalMonths - mi);
         if(inG) monthsThisYear = Math.min(monthsThisYear, graceY*12 - mi);
       } else {
-        rate = stageRate(loanYear);
+        rate = base + stageInc(loanYear);
         label = '第'+loanYear+'年';
         monthsThisYear = Math.min(12 - (mi%12), totalMonths - mi);
       }
+      if(absM < QA_NOW.fullMonth) monthsThisYear = Math.min(monthsThisYear, QA_NOW.fullMonth - absM);
+      // 剛好在一年中間被調息切開才標「幾月幾日起」；本來就是新的一年，照原本的標籤
+      var midYear = (isOld ? mi - monthsElapsed : mi) % 12 !== 0;
+      if(absM === QA_NOW.fullMonth && rows.length && midYear) label = isOld ? QA_NOW.since+' 起' : label+'（'+QA_NOW.since+' 起）';
       var mR = rate/1200;
       var remM = totalMonths - mi;
       var pay = inG ? bal*mR : (mR>0 ? bal*mR/(1-Math.pow(1+mR,-remM)) : bal/remM);
-      rows.push({ loanYear:loanYear, label:label, rate:rate, monthlyPayment:pay, phase: inG?'grace':'repay' });
+      rows.push({ loanYear:loanYear, label:label, rate:rate, monthlyPayment:pay, phase: inG?'grace':'repay', now: absM >= QA_NOW.fullMonth });
       if(payAfterFirst===null) payAfterFirst = pay;
       for(var k=0;k<monthsThisYear;k++){
         if(!inG){
@@ -2120,10 +2123,12 @@
       }
     }
     if(payBefore === 0) payBefore = payAfterFirst || 0;
-    var currentLoanYear = Math.floor(monthsElapsed/12)+1;
+    // 「現在」＝調息後的第一段；貸款在調息前就還完的，退回最後一段
+    var nowRow = rows.filter(function(x){ return x.now; })[0] || rows[rows.length-1] || null;
+    var currentLoanYear = nowRow ? nowRow.loanYear : Math.floor(monthsElapsed/12)+1;
 
     return {
-      paidOff:paidOff, isOld:isOld, payBefore:payBefore, payAfter:(payAfterFirst||0),
+      paidOff:paidOff, isOld:isOld, payBefore:payBefore, payAfter:(nowRow ? nowRow.monthlyPayment : 0), nowRow:nowRow,
       currentLoanYear:currentLoanYear, balanceAtCutover:balanceAtCutover, rows:rows
     };
   }
@@ -2139,18 +2144,19 @@
     }
 
     var delta = r.payAfter - r.payBefore;
+    var pct = function(inc){ return (QA_NOW.rate + inc).toFixed(3) + '%'; };
     hero.innerHTML =
-      '<div class="lh-box"><div class="lh-l">8/1 前月繳</div><div class="lh-v num">'+money(r.payBefore)+'</div><div class="lh-r">補貼利率 1.775%</div></div>' +
+      '<div class="lh-box"><div class="lh-l">8/1 前月繳</div><div class="lh-v num">'+money(r.payBefore)+'</div><div class="lh-r">補貼利率 '+QA_AUG.toFixed(3)+'%</div></div>' +
       '<div class="lh-arrow">→</div>' +
-      '<div class="lh-box after"><div class="lh-l">8/1 起月繳</div><div class="lh-v num">'+money(r.payAfter)+'</div><div class="lh-r">'+(r.rows.length ? r.rows[0].rate : stageRate(r.currentLoanYear)).toFixed(3)+'%</div></div>';
+      '<div class="lh-box after"><div class="lh-l">現在月繳（'+QA_NOW.since+' 調息後）</div><div class="lh-v num">'+money(r.payAfter)+'</div><div class="lh-r">'+(r.nowRow ? r.nowRow.rate : stageRate(r.currentLoanYear)).toFixed(3)+'%</div></div>';
 
     var msg;
     if(r.isOld){
-      msg = '此客戶為 <b>112/7/31 以前撥貸</b>，補貼依年度遞減（不看撥貸幾年）：115/8 起 1.900%、116/8 起 2.025%、117/8 起 2.150%、118/8 起回復原利率約 2.275%。8/1 起月繳增加 <b>'+money(delta)+'</b>／月。<br><small>110 年以前撥貸或選二段式／混合式者，原利率可能不同，以銀行通知為準。</small>';
+      msg = '此客戶為 <b>112/7/31 以前撥貸</b>，補貼依年度遞減（不看撥貸幾年），加上 '+QA_NOW.since+' 調息：現在 '+pct(0.125)+'、116/8 起 '+pct(0.25)+'、117/8 起 '+pct(0.375)+'、118/8 起回復原利率約 '+pct(0.5)+'。比 8/1 前每月多繳 <b>'+money(delta)+'</b>。<br><small>109 年以前撥貸再加 0.03%；選二段式／混合式者利率不同，以銀行通知為準。</small>';
     } else if(r.currentLoanYear <= 3){
-      msg = '此客戶補貼<b>尚未滿 3 年</b>，8/1 暫時不受影響；等補貼滿 3 年後（第 4 年起）才會開始逐年遞減。下表為未來走勢。';
+      msg = '此客戶補貼<b>尚未滿 3 年</b>，補貼還沒開始遞減；但 '+QA_NOW.since+' 調息，利率變 '+pct(0)+'，每月多繳 <b>'+money(delta)+'</b>。滿 3 年後（第 4 年起）才會開始逐年遞減。下表為未來走勢。';
     } else {
-      msg = '此客戶補貼<b>已滿 3 年</b>，8/1 起月繳增加 <b>'+money(delta)+'</b>／月（約 '+money(delta*12)+'／年），並會逐年再升，直到補貼歸零（第 7 年、利率 2.275%）。';
+      msg = '此客戶補貼<b>已滿 3 年</b>，加上 '+QA_NOW.since+' 調息，現在比 8/1 前每月多繳 <b>'+money(delta)+'</b>（約 '+money(delta*12)+'／年），並會逐年再升，直到補貼歸零（第 7 年、利率 '+pct(0.5)+'）。';
     }
     detail.innerHTML = '<div style="font-size:13.5px;font-weight:600;line-height:1.6;color:var(--ink-soft)">'+msg+'</div>';
 
